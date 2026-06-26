@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yılan Oyunu</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c3e50;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin-top: 50px;
+        }
+        canvas {
+            background-color: #34495e;
+            border: 4px solid #ecf0f1;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        h1 {
+            margin-bottom: 10px;
+        }
+        #skorTablosu {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Yılan Oyunu</h1>
+    <div id="skorTablosu">Skor: <span id="skor">0</span></div>
+    
+    <canvas id="oyunAlani" width="400" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById("oyunAlani");
+        const ctx = canvas.getContext("2d");
+
+        const kutuBoyutu = 20;
+        let skor = 0;
+        let oyunDevamEdiyor = true;
+
+        // Yılanın başlangıç konumu (dizi olarak)
+        let yilan = [];
+        yilan[0] = { x: 200, y: 200 };
+
+        // Yem başlangıç konumu
+        let yem = {
+            x: Math.floor(Math.random() * 20) * kutuBoyutu,
+            y: Math.floor(Math.random() * 20) * kutuBoyutu
+        };
+
+        let yon = ""; // Yılanın gideceği yön
+
+        // Klavye dinleyicisi
+        document.addEventListener("keydown", yonBelirle);
+
+        function yonBelirle(olay) {
+            if (olay.keyCode == 37 && yon != "SAG") yon = "SOL";
+            else if (olay.keyCode == 38 && yon != "ASAGI") yon = "YUKARI";
+            else if (olay.keyCode == 39 && yon != "SOL") yon = "SAG";
+            else if (olay.keyCode == 40 && yon != "YUKARI") yon = "ASAGI";
+        }
+
+        // Çarpışma kontrolü (Kendine veya duvara çarpma)
+        function carpisma(bas, dizi) {
+            for (let i = 0; i < dizi.length; i++) {
+                if (bas.x == dizi[i].x && bas.y == dizi[i].y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Oyunu çizme fonksiyonu
+        function oyunuCiz() {
+            if (!oyunDevamEdiyor) return;
+
+            // Arka planı temizle
+            ctx.fillStyle = "#34495e";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Yılanı çiz
+            for (let i = 0; i < yilan.length; i++) {
+                ctx.fillStyle = (i === 0) ? "#2ecc71" : "#27ae60"; // Baş farklı renk
+                ctx.fillRect(yilan[i].x, yilan[i].y, kutuBoyutu, kutuBoyutu);
+                
+                ctx.strokeStyle = "#2c3e50";
+                ctx.strokeRect(yilan[i].x, yilan[i].y, kutuBoyutu, kutuBoyutu);
+            }
+
+            // Yemi çiz
+            ctx.fillStyle = "#e74c3c";
+            ctx.fillRect(yem.x, yem.y, kutuBoyutu, kutuBoyutu);
+
+            // Eski baş pozisyonu
+            let yilanX = yilan[0].x;
+            let yilanY = yilan[0].y;
+
+            // Yöne göre yeni pozisyonu belirle
+            if (yon == "SOL") yilanX -= kutuBoyutu;
+            if (yon == "YUKARI") yilanY -= kutuBoyutu;
+            if (yon == "SAG") yilanX += kutuBoyutu;
+            if (yon == "ASAGI") yilanY += kutuBoyutu;
+
+            // Yılan yemi yerse
+            if (yilanX == yem.x && yilanY == yem.y) {
+                skor++;
+                document.getElementById("skor").innerText = skor;
+                // Yeni yem oluştur
+                yem = {
+                    x: Math.floor(Math.random() * 20) * kutuBoyutu,
+                    y: Math.floor(Math.random() * 20) * kutuBoyutu
+                };
+            } else {
+                // Yem yenmediyse kuyruğun sonunu sil
+                yilan.pop();
+            }
+
+            let yeniBas = { x: yilanX, y: yilanY };
+
+            // Oyun Bitti Kontrolü (Duvara veya kendine çarpma)
+            if (yilanX < 0 || yilanY < 0 || yilanX >= canvas.width || yilanY >= canvas.height || carpisma(yeniBas, yilan)) {
+                clearInterval(oyunZamanlayici);
+                oyunDevamEdiyor = false;
+                
+                ctx.fillStyle = "white";
+                ctx.font = "30px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("Oyun Bitti!", canvas.width / 2, canvas.height / 2);
+                ctx.font = "15px Arial";
+                ctx.fillText("Yenile (F5) yaparak tekrar oyna.", canvas.width / 2, canvas.height / 2 + 30);
+                return;
+            }
+
+            // Yeni başı yılana ekle
+            yilan.unshift(yeniBas);
+        }
+
+        // Oyunu saniyede 10 kare (100ms) hızında çalıştır
+        let oyunZamanlayici = setInterval(oyunuCiz, 100);
+
+    </script>
+</body>
+</html>
